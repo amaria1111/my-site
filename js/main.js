@@ -6,6 +6,8 @@
 
 document.addEventListener("DOMContentLoaded", async () => {
   await loadPartials();   // まずヘッダー/フッターを読み込んでから、他の初期化を行う(ヘッダーはこの時点ですぐ表示される)
+  syncHeaderHeight();
+  window.addEventListener("resize", syncHeaderHeight);
   setupNavToggle();
   renderWorkGrid();       // work.html 以外では該当要素が無いので何もしません
   setupWorkModal();
@@ -57,6 +59,15 @@ async function loadPartials() {
   }));
   highlightCurrentNav();
   setYear();
+}
+
+/* ヘッダーの実高さを --header-height に反映する
+   ★ css/page-home.css の .hero-visual がこの値を使い、ヘッダーを除いた
+     ウィンドウの残り高さでキービジュアルを縦中央に揃えている。 */
+function syncHeaderHeight() {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  document.documentElement.style.setProperty("--header-height", `${header.offsetHeight}px`);
 }
 
 /* 現在開いているページのナビ項目に aria-current="page" を自動で付ける */

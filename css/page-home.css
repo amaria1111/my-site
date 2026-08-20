@@ -31,8 +31,12 @@ main.is-revealed {
   width: 100%;
   max-width: var(--content-width); /* ★ キービジュアルの横幅。中央揃えで表示 */
   margin-inline: auto;
-  margin-top: 31vh; /* ★ ヘッダーからの余白。縦位置はウィンドウサイズが変わっても動かないよう固定 */
-
+  /* ★ ヘッダーを除いたウィンドウの残り高さぶんの箱を確保し、その中で
+     キービジュアルを縦方向に中央揃えする。--header-height は
+     js/main.js がヘッダー読み込み後に実測して設定している(未設定時は60pxを仮定)。 */
+  min-height: calc(100vh - var(--header-height, 60px));
+  display: flex;
+  align-items: center;
 }
 .hero-visual-frame {
   width: 100%;
@@ -43,6 +47,12 @@ main.is-revealed {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+
+  /* ★ 完全な中央からの微調整量。プラスで下へ、マイナスで上へずれる。
+     hover/active の transform(拡大)と競合しないよう position:top で動かす。
+     数値を変えるだけで初期位置を好みの高さに調整できる。 */
+  position: relative;
+  top: 2vh;
 
   transition: transform var(--duration-mid) var(--ease);
 }
