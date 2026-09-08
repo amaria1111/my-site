@@ -333,6 +333,7 @@ function createHeroBubble(config) {
     RECT_W: HERO_BUBBLE_MIN_WIDTH,
     RECT_H: HERO_BUBBLE_MIN_HEIGHT,
     x: 0, y: 0, vx: 0, vy: 0,
+    currentLink: null, // 今表示中の文章/画像に付いているlink(hero-bubbles-data.js参照)。無ければnull
     dragging: false,
     hidden: false, // 非表示中はtrue。trueの間は物理演算(反発・壁)を止める
     spawn: null,  // 出現アニメーション中だけ {startTime, duration} が入る(下のapplyTransform参照)
@@ -518,8 +519,10 @@ function setupHeroBubbles() {
   }
 
   /* --- 文章/画像の表示(吹き出しごとに独立してmessagesを巡回)
-     ★ messagesの各要素は文字列(タイプライター表示)か、{ image: "画像パス", alt, width, height }
-       のオブジェクト(画像をそのまま表示)のどちらか。詳しくは hero-bubbles-data.js 参照。
+     ★ messagesの各要素は次のいずれか。詳しくは hero-bubbles-data.js 参照。
+       ・文字列                              → タイプライターで表示する文章(リンク無し)
+       ・{ text, link }                      → 文章 + その文章の間だけクリックでlinkへ移動
+       ・{ image, alt, width, height, link } → 画像をそのまま表示(linkは省略可)
      ★ roam:true (hero-bubbles-data.js) の吹き出しは、切り替わるたびに
        いったん消えて、少し待ってからhero周辺のランダムな位置に再出現する。
        roam未指定/falseの吹き出しは、今まで通りその場で次の中身に切り替わる。 --- */
@@ -538,15 +541,26 @@ function setupHeroBubbles() {
       clearTimeout(cycleTimer);
     }
 
-    // msgが文字列ならタイプライター表示、{image:...}のオブジェクトなら画像表示に振り分ける
+    // ★ 今表示している中身にlinkが付いているかどうかをinst.currentLinkに反映し、
+    //   クリック時の挙動(activate、下のドラッグ配線の後ろ参照)とaria-labelに使う。
+    function updateLinkState(msg) {
+      inst.currentLink = (msg && typeof msg === "object" && msg.link) || null;
+      inst.bubble.setAttribute(
+        "aria-label",
+        inst.currentLink ? "関連サイトを開く" : "お知らせを切り替える(ドラッグで移動できます)"
+      );
+    }
+
+    // msgが文字列 or {text}ならタイプライター表示、{image:...}のオブジェクトなら画像表示に振り分ける
     function showMessage(msg) {
       clearPendingTimers();
       const isImage = msg && typeof msg === "object" && msg.image;
       inst.textBoxEl.classList.toggle("is-image", !!isImage);
+      updateLinkState(msg);
       if (isImage) {
         showImageMessage(msg);
       } else {
-        typeTextMessage(String(msg));
+        typeTextMessage(typeof msg === "string" ? msg : String(msg?.text ?? ""));
       }
     }
 
@@ -634,18 +648,29 @@ function setupHeroBubbles() {
       showMessage(messages[index]);
     }, inst.config.startDelay || 0);
 
+    // ★ 今表示中の文章/画像にlinkが付いている(inst.currentLink)場合、クリック(ドラッグ
+    //   ではなく)された時に文章を切り替える代わりに新しいタブでそのURLへ移動する。
+    //   linkが無い文章のときは今まで通り次の中身に切り替わる。
+    function activate() {
+      if (inst.currentLink) {
+        window.open(inst.currentLink, "_blank", "noopener,noreferrer");
+        return;
+      }
+      showNext();
+    }
+
     inst.bubble.addEventListener("click", () => {
       // ドラッグ直後のclickは無視する(下のポインタイベントが_heroDraggedを立てる)
       if (inst.bubble._heroDragged) {
         inst.bubble._heroDragged = false;
         return;
       }
-      showNext();
+      activate();
     });
     inst.bubble.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        showNext();
+        activate();
       }
     });
   });

@@ -25,9 +25,12 @@
 
 <main>
   <!-- ==================== キービジュアル ====================
-       ★ ページを開いてすぐに表示される画像です。
-       画像を差し替えるには images/hero.jpg を上書きするか、
-       下の src="images/hero.jpg" のパスを変更してください。
+       ★ ページを開くたびに js/hero-images-data.js の HERO_IMAGES から
+       ランダムに選んだ画像が表示され、クリックするとまた別の画像に
+       ランダムで切り替わります。下のsrc/altは(JS無効時などの)保険の
+       初期表示用で、通常はJSが読み込み直後に上書きします。
+       画像の中身・枚数・大きさ・縦位置は js/hero-images-data.js の
+       HERO_IMAGES 配列で編集してください。
   ================================================= -->
   <section class="hero-visual">
     <div class="hero-visual-frame">
@@ -81,6 +84,8 @@
 <script src="js/works-data.js"></script>
 <script src="js/hero-bubbles-data.js"></script>
 <script src="js/hero-bubbles.js"></script>
+<script src="js/hero-images-data.js"></script>
+<script src="js/hero-image-switch.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

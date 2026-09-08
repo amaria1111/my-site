@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 関数の存在チェックをしてから呼ぶ(呼ばないとReferenceErrorになり、以降の revealPageContent() が
   // 実行されず本文が表示されないままになる)。実装は js/hero-bubbles.js、文章・数の設定は js/hero-bubbles-data.js
   if (typeof setupHeroBubbles === "function") setupHeroBubbles();
+  if (typeof setupHeroImageSwitch === "function") setupHeroImageSwitch();
   revealPageContent();    // main本文(・workのグリッド)を表示する演出。css/base.css, page-home.css, page-work.css参照
 });
 

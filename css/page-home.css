@@ -33,38 +33,69 @@ main.is-revealed {
   margin-inline: auto;
   /* ★ ヘッダーを除いたウィンドウの残り高さぶんの箱を確保し、その中で
      キービジュアルを縦方向に中央揃えする。--header-height は
-     js/main.js がヘッダー読み込み後に実測して設定している(未設定時は60pxを仮定)。 */
+     js/main.js がヘッダー読み込み後に実測して設定している(未設定時は60pxを仮定)。
+     ★ スマホ対応: 100vh はアドレスバー表示中の実画面より大きく計算されるため、
+     それを基準に中央揃えすると開いた瞬間はキービジュアルが画面外(スクロールしないと
+     見えない位置)にずれてしまう。100svh(アドレスバー表示時の一番小さい可視範囲)を
+     優先して使うことで、開いた時点で必ず画面内に収まるようにする。
+     (100svh未対応の古いブラウザ向けに100vh指定を先に書いてフォールバックにしている) */
   min-height: calc(100vh - var(--header-height, 60px));
+  min-height: calc(100svh - var(--header-height, 60px));
   display: flex;
   align-items: center;
 }
 .hero-visual-frame {
   width: 100%;
-  height: 26vw; /* ★ キービジュアルの高さ。ウィンドウ幅に比例して変化(以前は360pxで固定だった) */
+  height: 28vw; /* ★ キービジュアルの高さ。ウィンドウ幅に比例して変化(以前は360pxで固定だった) */
   min-height: 180px;
-  max-height: 400px;
+  max-height: 500px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 
-  /* ★ 完全な中央からの微調整量。プラスで下へ、マイナスで上へずれる。
+  /* ★ 完全な中央からの縦方向の微調整量。プラスで下へ、マイナスで上へずれる。
      hover/active の transform(拡大)と競合しないよう position:top で動かす。
-     数値を変えるだけで初期位置を好みの高さに調整できる。 */
+     --hero-img-offset-y は js/hero-image-switch.js が hero-images-data.js の
+     offsetY 値から画像ごとに設定している(未設定時は2vh)。 */
   position: relative;
-  top: 2vh;
+  top: var(--hero-img-offset-y, 2vh);
 
+  /* ★ 画像ごとの基準サイズ(--hero-img-scale。js/hero-image-switch.js が
+     hero-images-data.js の scale 値から画像ごとに設定。未設定時は1=等倍)と、
+     hover/active時の一時的な拡大(--hero-hover-scale)をかけ合わせて1つのtransformにする。
+     必ず枠(overflow:hidden)ごと拡大することで、中の画像が枠の外でクリップされるのを防ぐ
+     (imgだけを拡大すると、枠の大きさが変わらないため画像がはみ出て見切れてしまう)。
+     --hero-img-scale は js/hero-image-switch.js が画像切り替え時に一瞬だけ
+     transition を止めて変更しているので、大きさが変わる瞬間はアニメーションしない。 */
+  --hero-hover-scale: 1;
+  transform: scale(calc(var(--hero-img-scale, 1) * var(--hero-hover-scale, 1)));
   transition: transform var(--duration-mid) var(--ease);
 }
 .hero-visual-frame img {
   width: 100%;
   height: 100%;
   object-fit: contain; /* ★ トリミングせず画像全体を表示 */
+  transition: opacity 180ms var(--ease); /* ★ クリックで画像が切り替わる時のフェード。js/hero-image-switch.js参照 */
+}
+.hero-visual-frame img.is-fading { opacity: 0; }
+@media (max-width: 700px) {
+  .hero-visual-frame {
+    /* ★ スマホでは少し下に寄って見えたため、微調整量を打ち消して完全に中央へ戻す */
+    top: 0;
+    /* ★ スマホでは幅に対する比率・上限を上げてキービジュアルを大きく見せる */
+    height: 75vw;
+    max-height: 350px;
+    /* ★ スマホでは画面幅いっぱいにせず、横幅の上限を画面幅の85%にする(中央揃え) */
+    max-width: 85%;
+    margin-inline: auto;
+  }
 }
 /* カーソルを合わせると少し拡大、クリックした瞬間は少し縮んで押した感を出す
-   ★ 枠(overflow:hidden)ごと拡大することで、中の画像が枠の上下でクリップされるのを防ぐ */
-.hero-visual-frame:hover { transform: scale(1.08); }
-.hero-visual-frame:active { transform: scale(0.99); }
+   ★ クリックで画像がランダムに切り替わる(js/hero-image-switch.js)ため cursor:pointer で示す */
+.hero-visual-frame { cursor: pointer; }
+.hero-visual-frame:hover { --hero-hover-scale: 1.08; }
+.hero-visual-frame:active { --hero-hover-scale: 0.99; }
 
 /* 吹き出し欄: キービジュアルの上に重なる吹き出し(SVG path + テキストのタイプライター表示)
    ★ 中身(数・文章・追従先)は js/hero-bubbles-data.js、仕組み(生成・ドラッグ・物理演算・
